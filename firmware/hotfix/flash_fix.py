@@ -97,10 +97,13 @@ def allowed_current(actual,original):
         if off not in ALLOWED and actual[off:off+PAGE]!=original[off:off+PAGE]:
             raise RuntimeError(f"Región ajena a la etapa 2 modificada: 0x{BASE+off:08x}. No se escribirá nada.")
 
-def selective(dev,original,target,install=False,log=print):
+def selective(dev,original,target,install=False,confirm=None,log=print):
     actual=read_flash(dev)
     allowed_current(actual,original)
     if install:assert_match(actual,original,"El dispositivo no contiene la etapa 2 verificada")
+    changed=[off for off in ALLOWED if actual[off:off+PAGE]!=target[off:off+PAGE]]
+    if changed and (confirm is None or confirm(changed) is not True):
+        raise RuntimeError("Cancelado; no se modificó la memoria flash.")
     working=bytearray(actual)
     for off in ALLOWED:
         new=target[off:off+PAGE]
@@ -139,11 +142,14 @@ def main():
     print("Si el teclado no arranca o pierde acceso a DFU puede quedar inutilizable.")
     print("Se escriben solo una página; NO desconectes el teclado durante el proceso.")
     phrase="APLICAR CORRECCION" if a.install else "RESTAURAR ETAPA 2"
-    if input(f"Escribe exactamente {phrase}: ")!=phrase:
-        raise SystemExit("Cancelado, no se escribió nada.")
+    def confirm_write(changed):
+        print("Páginas que cambiarán:",", ".join(f"0x{BASE+off:08x}" for off in changed))
+        print("SHA256 destino:",sha(patched if a.install else baseline))
+        expected=f"{phrase} {sha(patched if a.install else baseline)}"
+        return input(f"Escribe exactamente {expected}: ")==expected
     try:
         with DFU() as dev:
-            selective(dev,baseline,patched if a.install else baseline,install=a.install)
+            selective(dev,baseline,patched if a.install else baseline,install=a.install,confirm=confirm_write)
         print("VERIFICACION COMPLETA. El teclado sigue en DFU; no se solicitó reinicio.")
     except Exception as e:
         print("ERROR:",e)
