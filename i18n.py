@@ -17,8 +17,7 @@ Volumen abajo|Volume down|Diminuir volume
 Silenciar o activar sonido|Mute or unmute|Silenciar ou ativar som
 Elegir combinación…|Set shortcut…|Escolher combinação…
 Quitar|Clear|Limpar
-Pulsa una combinación con Ctrl, Alt o Shift.|Press a shortcut using Ctrl, Alt, or Shift.|Pressione uma combinação com Ctrl, Alt ou Shift.
-Usa Ctrl, Alt o Shift con una letra, número, flecha o tecla F1–F24.|Use Ctrl, Alt, or Shift with a letter, number, arrow, or F1–F24 key.|Use Ctrl, Alt ou Shift com uma letra, número, seta ou tecla F1–F24.
+Pulsa una tecla, sola o con Ctrl, Alt o Shift.|Press a key, alone or with Ctrl, Alt, or Shift.|Pressione uma tecla, sozinha ou com Ctrl, Alt ou Shift.
 La app debe permanecer abierta para que funcionen los atajos.|Keep the app open for shortcuts to work.|Mantenha o app aberto para os atalhos funcionarem.
 No se graban pulsaciones. Solo se reconocen las combinaciones configuradas.|Keystrokes are not recorded. Only configured combinations are recognized.|As teclas não são gravadas. Apenas as combinações configuradas são reconhecidas.
 Los atajos globales de volumen solo están disponibles en Windows por ahora.|Global volume hotkeys are currently available on Windows only.|Os atalhos globais de volume estão disponíveis apenas no Windows por enquanto.
@@ -26,11 +25,11 @@ Pulsa Esc para cancelar la captura.|Press Esc to cancel capture.|Pressione Esc p
 Atajos de volumen activos|Volume hotkeys active|Atalhos de volume ativos
 Atajos de volumen desactivados|Volume hotkeys disabled|Atalhos de volume desativados
 Asigna al menos una combinación antes de activar los atajos.|Assign at least one shortcut before enabling hotkeys.|Atribua pelo menos uma combinação antes de ativar os atalhos.
-Usa Ctrl, Alt o Shift junto con una tecla.|Use Ctrl, Alt, or Shift with a key.|Use Ctrl, Alt ou Shift junto com uma tecla.
+Pulsa Elegir combinación y pulsa una tecla compatible, sola o con Ctrl, Alt o Shift. Una tecla sola puede afectar lo que escribas en otras apps.|Click Set shortcut and press a supported key, alone or with Ctrl, Alt, or Shift. A key by itself may affect what you type in other apps.|Clique em Escolher combinação e pressione uma tecla compatível, sozinha ou com Ctrl, Alt ou Shift. Uma tecla sozinha pode afetar o que você digita em outros apps.
 Cada combinación debe ser distinta.|Each shortcut combination must be unique.|Cada combinação deve ser diferente.
 Combinación no compatible.|Unsupported shortcut combination.|Combinação não compatível.
 La combinación está ocupada por Windows u otra app.|The shortcut is already in use by Windows or another app.|A combinação já está em uso pelo Windows ou outro app.
-Presiona una tecla con Ctrl, Alt o Shift…|Press a key with Ctrl, Alt, or Shift…|Pressione uma tecla com Ctrl, Alt ou Shift…
+Presiona una tecla, con o sin Ctrl, Alt o Shift…|Press a key, with or without Ctrl, Alt, or Shift…|Pressione uma tecla, com ou sem Ctrl, Alt ou Shift…
 Configuración de atajos inválida.|Invalid hotkey configuration.|Configuração de atalhos inválida.
 No se pudo confirmar el retorno al modo nativo. Reconecta el teclado.|Could not confirm return to native mode. Reconnect the keyboard.|Não foi possível confirmar o retorno ao modo nativo. Reconecte o teclado.
 Comandos totales (último segundo):|Total commands (last second):|Comandos totais (último segundo):

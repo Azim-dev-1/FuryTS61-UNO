@@ -37,8 +37,8 @@ def normalize_shortcut(value):
         raise ValueError("Combinación no compatible.")
     modifiers=[part for part in parts if part in MODIFIERS]
     keys=[part for part in parts if part not in MODIFIERS]
-    if not modifiers or len(keys)!=1:
-        raise ValueError("Usa Ctrl, Alt o Shift junto con una tecla.")
+    if len(keys)!=1:
+        raise ValueError("Combinación no compatible.")
     key=keys[0]
     if not (key in KEYS or len(key)==1 and (key.isascii() and key.isalnum()) or
             key.startswith("F") and key[1:].isdigit() and 1<=int(key[1:])<=24):

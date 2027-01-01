@@ -1110,7 +1110,6 @@ class Studio:
         try:self.apply_profile(review.read_profile(CONFIG))
         except (OSError,ValueError,KeyError,TypeError):pass
         self.sync_ui();self.show_page("Inicio");self.set_brush(self.brush.get());self.set_brush2(self.brush2.get())
-        self.volume_hotkey_poll_job=None
         self.root.bind("<Destroy>",self.on_root_destroy,add="+")
 
     def init_state(self):
@@ -1145,6 +1144,7 @@ class Studio:
         self.volume_hotkey_shortcuts=[]
         self.volume_hotkey_capture_buttons=[]
         self.volume_hotkey_capture_index=None
+        self.volume_hotkey_poll_job=None
         self.macro_status=tk.StringVar(value=tr("Macro detenida"))
         self.music_smooth=tk.IntVar(value=0);self.game_smooth=tk.IntVar(value=0);self.smoother=RGBSmoother()
         self.keep_audio=tk.BooleanVar(value=True);self.keep_game=tk.BooleanVar(value=True)
@@ -1701,7 +1701,7 @@ class Studio:
                   9,ACCENT2,bg=CARD,wraplength=340,justify="left").pack(anchor="w",pady=(9,0))
         o,box,_=card(page,"Atajos configurables")
         o.grid(row=0,column=1,sticky="nsew",padx=(5,0))
-        label(box,"Pulsa Elegir combinación y usa Ctrl, Alt o Shift con una letra, número, flecha o tecla F1–F24.",
+        label(box,tr("Pulsa Elegir combinación y pulsa una tecla compatible, sola o con Ctrl, Alt o Shift. Una tecla sola puede afectar lo que escribas en otras apps."),
               9,MUTED,bg=CARD,wraplength=360,justify="left").pack(anchor="w",pady=(0,6))
         action_labels={
             "volume_up":tr("Volumen arriba"),
@@ -1745,8 +1745,8 @@ class Studio:
     def capture_volume_hotkey(self,index):
         if not WINDOWS:return
         self.volume_hotkey_capture_index=index
-        self.volume_hotkey_capture_buttons[index].configure(text=tr("Presiona una tecla con Ctrl, Alt o Shift…"))
-        self.volume_hotkey_status.set(tr("Pulsa una combinación con Ctrl, Alt o Shift."))
+        self.volume_hotkey_capture_buttons[index].configure(text=tr("Presiona una tecla, con o sin Ctrl, Alt o Shift…"))
+        self.volume_hotkey_status.set(tr("Pulsa una tecla, sola o con Ctrl, Alt o Shift."))
         self.volume_hotkey_capture_buttons[index].focus_set()
 
     def on_volume_hotkey_capture(self,event,index):
@@ -1769,7 +1769,7 @@ class Studio:
             shortcut=volume_hotkeys.normalize_shortcut("+".join(parts+[key]))
             self.volume_hotkey_shortcuts[index].set(shortcut)
         except ValueError:
-            self.volume_hotkey_status.set(tr("Usa Ctrl, Alt o Shift junto con una tecla."))
+            self.volume_hotkey_status.set(tr("Combinación no compatible."))
             return "break"
         finally:
             self.volume_hotkey_capture_index=None

@@ -57,6 +57,8 @@ def main():
         f.apply_theme(f.DEFAULT_THEME)
         studio=f.Studio(demo=True,theme=f.DEFAULT_THEME)
         try:
+            assert studio.volume_hotkey_poll_job is None
+            studio.schedule_volume_hotkey_poll()
             assert studio.product_variant.get()=="Negro"
             studio.product_variant.set("Blanco");studio.keyboard_variant_changed()
             assert setup.appearance(f.CONFIG)=="Blanco" and studio.product_source is not None

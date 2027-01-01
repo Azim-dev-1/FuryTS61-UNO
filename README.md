@@ -357,7 +357,7 @@ This grants **your user** access to the virtual input device for the current dev
 
 ## System volume hotkeys
 
-On Windows, open **Volume hotkeys**, choose an action for each row, click **Set shortcut**, then press a combination using Ctrl, Alt, or Shift and a key. Enable the shortcuts when ready. They work while UNO is open and can control volume in other apps. The feature uses Windows' native global-hotkey API and adds no dependencies; it does not record keystrokes or install a background service. If Windows or another app already owns a combination, UNO reports the conflict. Linux global shortcuts are not included because support varies between desktop environments and Wayland sessions.
+On Windows, open **Volume hotkeys**, choose an action for each row, click **Set shortcut**, then press a supported key by itself or with Ctrl, Alt, or Shift. A key used by itself is global and may interfere with typing in other apps, so modifier combinations are recommended. Enable the shortcuts when ready. They work while UNO is open and can control volume in other apps. The feature uses Windows' native global-hotkey API and adds no dependencies; it does not record keystrokes or install a background service. If Windows or another app already owns a combination, UNO reports the conflict. Linux global shortcuts are not included because support varies between desktop environments and Wayland sessions.
 
 ## Troubleshooting
 

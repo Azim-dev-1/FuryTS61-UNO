@@ -94,7 +94,7 @@ Estos permisos permiten a los procesos de tu usuario crear entradas virtuales mi
 
 ## Atajos de volumen del sistema
 
-En Windows, abre **Atajos de volumen**, elige una acción, pulsa **Elegir combinación…** y después una combinación con Ctrl, Alt o Shift y una tecla. Activa los atajos cuando estés listo. Funcionan mientras UNO esté abierto, incluso en otras aplicaciones. Usan la API nativa de Windows, no añaden dependencias, no graban teclas ni instalan un servicio en segundo plano. Si Windows u otra aplicación ya usa una combinación, UNO informa del conflicto. No se incluyen atajos globales para Linux porque el soporte depende del entorno de escritorio y de Wayland.
+En Windows, abre **Atajos de volumen**, elige una acción, pulsa **Elegir combinación…** y después una tecla compatible, sola o con Ctrl, Alt o Shift. Una tecla sola es global y puede interferir al escribir en otras aplicaciones; se recomiendan combinaciones con modificadores. Activa los atajos cuando estés listo. Funcionan mientras UNO esté abierto y usan la API nativa de Windows; no graban teclas ni instalan un servicio en segundo plano. Si Windows u otra aplicación ya usa una combinación, UNO informa del conflicto. No se incluyen atajos globales para Linux porque el soporte depende del entorno de escritorio y de Wayland.
 
 ## Música en segundo plano (3.4)
 
