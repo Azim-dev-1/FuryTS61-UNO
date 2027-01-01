@@ -71,6 +71,18 @@ jobs:
           Copy-Item docs/screenshots/home.png dist/FuryTS61-UNO/docs/screenshots/
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           python windows_notices.py dist/FuryTS61-UNO/third-party-notices
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          choco install innosetup --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Build per-user installer
+        shell: pwsh
+        run: |
+          $compiler = Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Inno Setup 6\ISCC.exe'
+          if (!(Test-Path $compiler)) { throw "Inno Setup compiler not found: $compiler" }
+          & $compiler installer.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Check executable and create ZIP
         shell: pwsh
         run: |
@@ -84,4 +96,10 @@ jobs:
         with:
           name: FuryTS61-UNO-Windows-x64
           path: FuryTS61-UNO-Windows-x64.zip
+          if-no-files-found: error
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: FuryTS61-UNO-Setup
+          path: dist/installer/FuryTS61-UNO-Setup.exe
           if-no-files-found: error

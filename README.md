@@ -181,6 +181,12 @@ python3 furyrgb.py --demo
 2. Extract the entire ZIP and keep the `_internal` folder next to the executable.
 3. Open `FuryTS61-UNO.exe`. No PowerShell commands or administrator permissions are needed for normal use.
 
+### Windows setup installer
+
+The **Build Windows x64** GitHub Actions workflow also produces `FuryTS61-UNO-Setup.exe`. It installs per-user under `%LOCALAPPDATA%\Programs\FuryTS61-UNO`, creates a Start Menu shortcut, and offers an optional desktop shortcut. It does not require administrator privileges or configure automatic startup. User settings remain under `%LOCALAPPDATA%\FuryRGB` after uninstalling.
+
+To build it from source, run the workflow on a branch containing the source changes, then download the `FuryTS61-UNO-Setup` artifact. GitHub wraps downloaded artifacts in a ZIP; extract that wrapper to get the single `FuryTS61-UNO-Setup.exe` installer.
+
 ### Firmware — Fury Assistent (development version)
 
 The three former PowerShell commands were launch and diagnostic commands, not firmware installers. The new source setup offers Fury Assistent when only native effects are confirmed. On Linux, the terminal assistant delegates to the existing staged installers and preserves all manual confirmations. Close UNO and its background effects first; launch from the full repository root:

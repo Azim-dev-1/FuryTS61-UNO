@@ -110,6 +110,12 @@ Para consultar ou parar sem abrir a janela: `python3 furyrgb.py music-status` / 
 2. Extraia todo o ZIP e mantenha a pasta `_internal` ao lado do executável.
 3. Abra `FuryTS61-UNO.exe`. Não são necessários comandos nem privilégios administrativos para uso normal.
 
+### Instalador do Windows
+
+O workflow **Build Windows x64** do GitHub Actions também gera `FuryTS61-UNO-Setup.exe`. Ele instala apenas para o usuário atual em `%LOCALAPPDATA%\Programs\FuryTS61-UNO`, cria um atalho no menu Iniciar e oferece outro opcional na área de trabalho. Não exige privilégios de administrador nem configura inicialização automática. As configurações do usuário permanecem em `%LOCALAPPDATA%\FuryRGB` após a desinstalação.
+
+Para obtê-lo, execute o workflow em uma branch com as alterações e baixe o artefato `FuryTS61-UNO-Setup`. O GitHub baixa artefatos dentro de um ZIP: extraia-o para obter o instalador EXE.
+
 O firmware original oferece somente efeitos RGB nativos; o RGB por tecla exige firmware personalizado compatível. Não substitua os drivers HID.
 
 ### Firmware — Fury Assistent (versão em desenvolvimento)
