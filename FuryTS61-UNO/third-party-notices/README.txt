@@ -1,1 +1,0 @@
-FuryTS61 UNO's original code is MIT licensed. Third-party software retains its own licenses. The included metadata and license files identify bundled HIDAPI, PyAudioWPatch/PortAudio, PyInstaller bootloader, pygame/SDL, SoundFile/libsndfile, NumPy, Python and Tcl/Tk. No proprietary keyboard firmware is bundled.
