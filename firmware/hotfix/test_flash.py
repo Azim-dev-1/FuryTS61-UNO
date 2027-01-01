@@ -2,6 +2,7 @@
 import argparse,struct
 from pathlib import Path
 from flash_fix import *
+def approve(_):return True
 class Sim:
     def __init__(self,data):self.mem=bytearray(data);self.buf=bytearray(PAGE);self.writes=[];self.fault=False
     def exchange(self,p,interrupt=False):
@@ -28,13 +29,18 @@ class Sim:
         return bytes(r)
 def main(original):
     target=fixed(original);original=stage2_build(original);fake=Sim(original)
-    selective(fake,original,target,True,log=lambda *x:None)
+    denied=Sim(original)
+    try:selective(denied,original,target,True,confirm=lambda _:False,log=lambda *x:None)
+    except RuntimeError:pass
+    else:raise AssertionError("rejected confirmation was accepted")
+    assert not denied.writes
+    selective(fake,original,target,True,confirm=approve,log=lambda *x:None)
     assert bytes(fake.mem)==target
     assert fake.writes==[(op,a) for a in ALLOWED for op in ("erase","program")]
-    selective(fake,original,original,log=lambda *x:None)
+    selective(fake,original,original,confirm=approve,log=lambda *x:None)
     assert bytes(fake.mem)==original
     fake=Sim(original);fake.fault=True
-    try:selective(fake,original,target,True,log=lambda *x:None)
+    try:selective(fake,original,target,True,confirm=approve,log=lambda *x:None)
     except RuntimeError:pass
     else:raise AssertionError("unexpected collateral erase accepted")
     assert fake.writes==[("erase",0x0200)]

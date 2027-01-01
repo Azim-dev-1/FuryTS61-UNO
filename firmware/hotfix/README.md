@@ -4,6 +4,6 @@ The original Stage 2 reset when enabling custom mode. The startup routine at 0x0
 
 Only page 0x08000200 changes. Reference CRC: 09d78929. The final hotfix booted and per-key RGB visibly worked on the maintainer's reference keyboard. Other hardware is not certified.
 
-Its explicit install confirmation is `APLICAR CORRECCION`. The installer checks flash readback; `--restore` returns to original Stage 2 while DFU remains accessible. No physical recovery method is confirmed.
+Before writing, the installer reads and checks live flash, displays the changed page and target SHA-256, and requires `APLICAR CORRECCION` followed by that hash. The installer checks flash readback; `--restore` returns to original Stage 2 while DFU remains accessible. No physical recovery method is confirmed.
 
 Follow the [main firmware guide](../README.md) for prerequisites, exact backup checks, installation and recovery limitations.

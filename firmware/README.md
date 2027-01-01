@@ -51,7 +51,7 @@ The script reads two independent copies without writing flash. Both must match t
 
 ## Experimental stages
 
-The installers require explicit manual confirmation, verify each page and the complete image and leave DFU active. Do not disconnect while writing or reset after an error. The original installers use their historical Spanish confirmation phrases below; enter the exact phrase printed by the installer.
+The installers read and validate the connected device before the final confirmation, then display the pages that will change and the target SHA-256. Enter the printed operation phrase followed by that hash; a refusal or mismatch aborts before any write. They verify each page and the complete image and leave DFU active. Do not disconnect while writing or reset after an error.
 
 1. From the verified stock firmware, in DFU:
 
@@ -59,7 +59,7 @@ The installers require explicit manual confirmation, verify each page and the co
    sudo python3 firmware/stage1/flash_stage1.py ~/RFG61-backup/RFG61-original.bin ~/RFG61-backup/RFG61-second.bin --install
    ```
 
-   Confirmation: `INSTALAR ETAPA 1`. Only after `VERIFICACION COMPLETA` (full verification) reconnect and check `lsusb -d 0603:0061`. Enter DFU again.
+   Final confirmation: `INSTALAR ETAPA 1` followed by the displayed target SHA-256. Only after `VERIFICACION COMPLETA` (full verification) reconnect and check `lsusb -d 0603:0061`. Enter DFU again.
 
 2. From Stage 1, in DFU:
 
@@ -67,7 +67,7 @@ The installers require explicit manual confirmation, verify each page and the co
    sudo python3 firmware/stage2/flash_stage2.py ~/RFG61-backup/RFG61-original.bin ~/RFG61-backup/RFG61-second.bin --install
    ```
 
-   Confirmation: `INSTALAR ETAPA 2`. **Do not try custom RGB on Stage 2 before installing the hotfix**; starting custom mode caused a reset. After full verification stay in DFU for the correction.
+   Final confirmation: `INSTALAR ETAPA 2` followed by the displayed target SHA-256. **Do not try custom RGB on Stage 2 before installing the hotfix**; starting custom mode caused a reset. After full verification stay in DFU for the correction.
 
 3. From Stage 2, in DFU:
 
@@ -75,7 +75,7 @@ The installers require explicit manual confirmation, verify each page and the co
    sudo python3 firmware/hotfix/flash_fix.py ~/RFG61-backup/RFG61-original.bin ~/RFG61-backup/RFG61-second.bin --install
    ```
 
-   Confirmation: `APLICAR CORRECCION`. Confirm the final SHA-256 above. Only after full verification reconnect and check normal USB ID `0603:0061`.
+   Final confirmation: `APLICAR CORRECCION` followed by the displayed target SHA-256. Only after full verification reconnect and check normal USB ID `0603:0061`.
 
 4. Install the udev permissions described in the [main README](../README.md), then query status before attempting to change lighting:
 
