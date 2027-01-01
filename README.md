@@ -68,6 +68,7 @@ December 21, 2026 — maintainer-reported tests on a Dell Inspiron 14-3467 with 
 - English, Spanish and Brazilian Portuguese interface languages, saved in your profile.
 - Selectable 10–120 FPS hardware update target. Actual throughput depends on the keyboard and USB acknowledgments; 60/120 FPS are not guaranteed.
 - JSON profiles, physical LED map calibration, and built-in keyboard effects.
+- Optional Windows system-volume hotkeys with user-configurable key combinations.
 - Local system-output audio capture through PipeWire/PulseAudio (Linux) or WASAPI loopback (Windows). No microphone capture, recording or external upload.
 - Background music and Gaming: close the window while an effect is running, then reopen to resume or stop it from the terminal.
 - Now playing: locally displayed track, artist, player and play/pause status from MPRIS or WinRT.
@@ -347,6 +348,10 @@ sudo setfacl -m "u:$USER:rw" /dev/uinput
 This grants **your user** access to the virtual input device for the current device lifetime; other processes running as your user can also use it. Do not execute UNO as root. Stop macros and close the app before revoking the temporary grant with `sudo setfacl -x "u:$USER" /dev/uinput`. The ACL may disappear on reboot or device recreation. On Windows the app uses the standard [SendInput](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendinput) API without elevation; protected applications may reject it. There is no bypass. Basic macro input worked in the maintainer's Windows 11 test; comprehensive input testing remains pending.
 
 **Use:** Open Macros & AFK, choose WASD, press Start, confirm and switch to an allowed target within three seconds. To stop, return to UNO, click Stop, or close it normally. A forcibly terminated Windows process may not release a synthetic held key; use normal Stop/Close. Only RGB playback remains eligible for background worker mode.
+
+## System volume hotkeys
+
+On Windows, open **Volume hotkeys**, choose an action for each row, click **Set shortcut**, then press a combination using Ctrl, Alt, or Shift and a key. Enable the shortcuts when ready. They work while UNO is open and can control volume in other apps. The feature uses Windows' native global-hotkey API and adds no dependencies; it does not record keystrokes or install a background service. If Windows or another app already owns a combination, UNO reports the conflict. Linux global shortcuts are not included because support varies between desktop environments and Wayland sessions.
 
 ## Troubleshooting
 

@@ -24,6 +24,7 @@ import startup_setup
 import key_sounds
 import queue
 from macro_studio import MacroRunner, DemoKeyboard, macro_settings, DEFAULT as MACRO_DEFAULT
+import volume_hotkeys
 from smoothing import RGBSmoother
 from reactive import GAME_STYLES, FNF_STYLES, FNF_KEYS, FNF_COLORS, FNF_IDLE, Reactive, new_input
 from song_colors import SOURCES, SongPalette, energy_palette_levels
@@ -646,7 +647,7 @@ def validate_music_profile(obj):
     # Copy and validate existing profile data before sending any HID commands.
     if not isinstance(obj,dict):raise ValueError("Perfil inválido")
     obj=dict(obj)
-    allowed={"version","calibrated_map","map","colors","brightness","audio_fps","audio_colors","audio_source","game_style","game_colors","game_duration","game_ambient","game_source","fnf_keys","fnf_colors","fnf_idle","audio_style","sensitivity","speed","music_smooth","game_smooth","auto_cycle","cycle_secs","background_audio","background_game","theme","theme_revision","language","media_read","media_art","fnf_offset","resume_mode",*MACRO_DEFAULT}
+    allowed={"version","calibrated_map","map","colors","brightness","audio_fps","audio_colors","audio_source","game_style","game_colors","game_duration","game_ambient","game_source","fnf_keys","fnf_colors","fnf_idle","audio_style","sensitivity","speed","music_smooth","game_smooth","auto_cycle","cycle_secs","background_audio","background_game","theme","theme_revision","language","media_read","media_art","fnf_offset","resume_mode","volume_hotkeys_enabled","volume_hotkeys",*MACRO_DEFAULT}
     if set(obj)-allowed:raise ValueError("Unknown profile fields")
     if type(obj.get("version",1)) is not int or obj.get("version",1)!=1:raise ValueError("Unsupported profile version")
     if any(type(obj.get(k,True)) is not bool for k in ("media_read","media_art")):raise ValueError("Invalid privacy setting")
@@ -664,6 +665,9 @@ def validate_music_profile(obj):
     if "resume_mode" in obj and obj["resume_mode"] not in ("music","gamer"):raise ValueError("Invalid mode")
     if "theme_revision" in obj and (type(obj["theme_revision"]) is not int or not 0<=obj["theme_revision"]<=1000):raise ValueError("Invalid theme revision")
     macro_settings(obj)
+    hotkeys_enabled,hotkeys=volume_hotkeys.validate_config(
+        obj.get("volume_hotkeys_enabled",False),obj.get("volume_hotkeys",volume_hotkeys.DEFAULT_BINDINGS))
+    obj.update(volume_hotkeys_enabled=hotkeys_enabled,volume_hotkeys=hotkeys)
     fps=obj.get("audio_fps",30);ac=obj.get("audio_colors",list(AUDIO_DEFAULTS));ast=obj.get("audio_style","Espectro")
     sens=obj.get("sensitivity",100);spd=obj.get("speed",100);cyc=obj.get("cycle_secs",30);auto=obj.get("auto_cycle",False)
     keep=obj.get("background_audio",True);keep_game=obj.get("background_game",True)
@@ -1077,7 +1081,7 @@ def card(p,title):
     return outer,inner,head
 
 class Studio:
-    PAGES=("Inicio","Iluminación","Música","Gamer","Macros y AFK","Efectos nativos","Calibración")
+    PAGES=("Inicio","Iluminación","Música","Gamer","Macros y AFK","Atajos de volumen","Efectos nativos","Calibración")
     EDITOR_PAGES=PAGES[1:]
     TOOLS=(("brush","Pincel","B"),("erase","Borrador","E"),("pick","Cuentagotas","I"),("fill","Relleno","G"),("select","Selección","S"),("gradient","Degradado","D"))
     CURSORS={"brush":"pencil","erase":"circle","pick":"target","fill":"spraycan","select":"arrow","gradient":"crosshair"}
@@ -1106,6 +1110,8 @@ class Studio:
         try:self.apply_profile(review.read_profile(CONFIG))
         except (OSError,ValueError,KeyError,TypeError):pass
         self.sync_ui();self.show_page("Inicio");self.set_brush(self.brush.get());self.set_brush2(self.brush2.get())
+        self.volume_hotkey_poll_job=None
+        self.root.bind("<Destroy>",self.on_root_destroy,add="+")
 
     def init_state(self):
         self.mapping=DEFAULT_MAP.copy();self.palette=[hexcolor(hsv(i/61,.8,.8)) for i in range(61)]
@@ -1132,6 +1138,13 @@ class Studio:
         self.macro_hold=tk.IntVar(value=MACRO_DEFAULT["macro_hold"])
         self.macro_gap=tk.IntVar(value=MACRO_DEFAULT["macro_gap"])
         self.macro_repeat=tk.BooleanVar(value=True)
+        self.volume_hotkey_service=volume_hotkeys.WindowsVolumeHotkeys()
+        self.volume_hotkeys_enabled=tk.BooleanVar(value=False)
+        self.volume_hotkeys_status=tk.StringVar(value=tr("Atajos de volumen desactivados"))
+        self.volume_hotkey_actions=[]
+        self.volume_hotkey_shortcuts=[]
+        self.volume_hotkey_capture_buttons=[]
+        self.volume_hotkey_capture_index=None
         self.macro_status=tk.StringVar(value=tr("Macro detenida"))
         self.music_smooth=tk.IntVar(value=0);self.game_smooth=tk.IntVar(value=0);self.smoother=RGBSmoother()
         self.keep_audio=tk.BooleanVar(value=True);self.keep_game=tk.BooleanVar(value=True)
@@ -1264,7 +1277,7 @@ class Studio:
         label(ident,"CONTROL CENTER",8,ACCENT2,bold=True,bg=PANEL,anchor="w").pack(fill="x")
         tk.Frame(rail,bg=LINE,height=1).pack(fill="x",padx=12,pady=(0,9))
         self.nav={}
-        for name,icon in zip(self.PAGES,("⌂","◈","♫","✦","↻","◉","⌖")):
+        for name,icon in zip(self.PAGES,("⌂","◈","♫","✦","↻","⌘","◉","⌖")):
             row=tk.Frame(rail,bg=PANEL);row.pack(fill="x",pady=2)
             marker=tk.Frame(row,bg=PANEL,width=4);marker.pack(side="left",fill="y")
             tab=tk.Label(row,text=icon+"  "+tr(name),font=(DISPLAY_FAMILY,10,"bold"),
@@ -1318,7 +1331,9 @@ class Studio:
         self.stage=stage=tk.Frame(body,bg=BG,height=300);stage.grid(row=1,column=0,sticky="ew",pady=(10,0));stage.pack_propagate(False)
         self.pages={name:tk.Frame(stage,bg=BG) for name in self.EDITOR_PAGES}
         self.page_paint(self.pages["Iluminación"]);self.page_music(self.pages["Música"])
-        self.page_gamer(self.pages["Gamer"]);self.page_macros(self.pages["Macros y AFK"]);self.page_native(self.pages["Efectos nativos"]);self.page_calib(self.pages["Calibración"])
+        self.page_gamer(self.pages["Gamer"]);self.page_macros(self.pages["Macros y AFK"])
+        self.page_volume_hotkeys(self.pages["Atajos de volumen"])
+        self.page_native(self.pages["Efectos nativos"]);self.page_calib(self.pages["Calibración"])
         self.update_cursor()
         for n in self.EDITOR_PAGES:self.pages[n].pack(fill="both",expand=True)   # medir lo que necesita cada pestaña
         self.root.update_idletasks()
@@ -1664,6 +1679,166 @@ class Studio:
         label(box,"Solo en aplicaciones donde esté permitido. No se graban pulsaciones.",8,MUTED,bg=CARD,wraplength=350,justify="left").pack(anchor="w",pady=(5,0))
         if self.demo:label(box,"Modo demostración: no se envían teclas reales.",8,ACCENT2,bg=CARD,wraplength=350).pack(anchor="w")
         entry.bind("<FocusOut>",lambda e:self.request_save())
+
+    def page_volume_hotkeys(self,page):
+        page.columnconfigure(0,weight=1,uniform="volume-hotkeys")
+        page.columnconfigure(1,weight=1,uniform="volume-hotkeys")
+        o,box,_=card(page,"Controles del volumen del sistema")
+        o.grid(row=0,column=0,sticky="nsew",padx=(0,5))
+        self.volume_hotkey_enable_check=check(
+            box,"Activar mientras UNO esté abierto",self.volume_hotkeys_enabled,
+            self.apply_volume_hotkeys)
+        self.volume_hotkey_enable_check.pack(anchor="w",pady=(0,8))
+        label(box,var=self.volume_hotkeys_status,size=11,bold=True,fg=ACCENT2,bg=CARD,
+              wraplength=330,justify="left").pack(anchor="w",pady=(2,7))
+        label(box,"La app debe permanecer abierta para que funcionen los atajos.",9,MUTED,
+              bg=CARD,wraplength=340,justify="left").pack(anchor="w",pady=(0,5))
+        label(box,"No se graban pulsaciones. Solo se reconocen las combinaciones configuradas.",9,
+              MUTED,bg=CARD,wraplength=340,justify="left").pack(anchor="w")
+        if not WINDOWS:
+            self.volume_hotkey_enable_check.configure(state="disabled")
+            label(box,"Los atajos globales de volumen solo están disponibles en Windows por ahora.",
+                  9,ACCENT2,bg=CARD,wraplength=340,justify="left").pack(anchor="w",pady=(9,0))
+        o,box,_=card(page,"Atajos configurables")
+        o.grid(row=0,column=1,sticky="nsew",padx=(5,0))
+        label(box,"Pulsa Elegir combinación y usa Ctrl, Alt o Shift con una letra, número, flecha o tecla F1–F24.",
+              9,MUTED,bg=CARD,wraplength=360,justify="left").pack(anchor="w",pady=(0,6))
+        action_labels={
+            "volume_up":tr("Volumen arriba"),
+            "volume_down":tr("Volumen abajo"),
+            "mute":tr("Silenciar o activar sonido"),
+        }
+        for index,binding in enumerate(volume_hotkeys.DEFAULT_BINDINGS):
+            row=tk.Frame(box,bg=CARD)
+            row.pack(fill="x",pady=4)
+            action=tk.StringVar(value=action_labels[binding["action"]])
+            self.volume_hotkey_actions.append(action)
+            choice=ttk.Combobox(row,textvariable=action,values=tuple(action_labels[a] for a in volume_hotkeys.ACTIONS),
+                                state="readonly",width=19)
+            choice.pack(side="left",fill="x",expand=True,padx=(0,5))
+            choice.bind("<<ComboboxSelected>>",lambda _event:self.apply_volume_hotkeys(),add="+")
+            shortcut=tk.StringVar(value="")
+            self.volume_hotkey_shortcuts.append(shortcut)
+            capture=button(row,tr("Elegir combinación…"),lambda i=index:self.capture_volume_hotkey(i),size=8,padx=6,pady=5)
+            capture.pack(side="left",padx=(0,4))
+            capture.bind("<KeyPress>",lambda event,i=index:self.on_volume_hotkey_capture(event,i),add="+")
+            self.volume_hotkey_capture_buttons.append(capture)
+            button(row,tr("Quitar"),lambda i=index:self.clear_volume_hotkey(i),size=8,padx=5,pady=5).pack(side="left")
+            label(box,var=shortcut,size=9,fg=MUTED,bg=CARD).pack(anchor="w",padx=2)
+            if not WINDOWS:
+                choice.configure(state="disabled")
+                capture.configure(state="disabled")
+        if WINDOWS:
+            label(box,"Pulsa Esc para cancelar la captura.",8,MUTED,bg=CARD).pack(anchor="w",pady=(4,0))
+
+    def volume_hotkey_config(self):
+        action_labels={
+            tr("Volumen arriba"):"volume_up",
+            tr("Volumen abajo"):"volume_down",
+            tr("Silenciar o activar sonido"):"mute",
+        }
+        bindings=[]
+        for action,shortcut in zip(self.volume_hotkey_actions,self.volume_hotkey_shortcuts):
+            bindings.append({"action":action_labels.get(action.get()),"shortcut":shortcut.get()})
+        return volume_hotkeys.validate_config(self.volume_hotkeys_enabled.get(),bindings)
+
+    def capture_volume_hotkey(self,index):
+        if not WINDOWS:return
+        self.volume_hotkey_capture_index=index
+        self.volume_hotkey_capture_buttons[index].configure(text=tr("Presiona una tecla con Ctrl, Alt o Shift…"))
+        self.volume_hotkey_status.set(tr("Pulsa una combinación con Ctrl, Alt o Shift."))
+        self.volume_hotkey_capture_buttons[index].focus_set()
+
+    def on_volume_hotkey_capture(self,event,index):
+        if self.volume_hotkey_capture_index!=index:return "break"
+        if event.keysym=="Escape":
+            self.volume_hotkey_capture_index=None
+            self.volume_hotkey_capture_buttons[index].configure(text=tr("Elegir combinación…"))
+            self.volume_hotkey_status.set(tr("Atajos de volumen desactivados"))
+            return "break"
+        if event.keysym in ("Control_L","Control_R","Alt_L","Alt_R","Shift_L","Shift_R"):
+            return "break"
+        parts=[]
+        if event.state&0x4:parts.append("CTRL")
+        if event.state&0x8:parts.append("ALT")
+        if event.state&0x1:parts.append("SHIFT")
+        key_aliases={"Prior":"PGUP","Next":"PGDN","Page_Up":"PGUP","Page_Down":"PGDN",
+                     "Escape":"ESC","BackSpace":"BACKSPACE"}
+        key=key_aliases.get(event.keysym,event.keysym.upper())
+        try:
+            shortcut=volume_hotkeys.normalize_shortcut("+".join(parts+[key]))
+            self.volume_hotkey_shortcuts[index].set(shortcut)
+        except ValueError:
+            self.volume_hotkey_status.set(tr("Usa Ctrl, Alt o Shift junto con una tecla."))
+            return "break"
+        finally:
+            self.volume_hotkey_capture_index=None
+            self.volume_hotkey_capture_buttons[index].configure(text=tr("Elegir combinación…"))
+        self.apply_volume_hotkeys()
+        return "break"
+
+    def clear_volume_hotkey(self,index):
+        self.volume_hotkey_shortcuts[index].set("")
+        self.apply_volume_hotkeys()
+
+    def apply_volume_hotkeys(self,*_args):
+        if not WINDOWS:
+            self.volume_hotkeys_status.set(tr("Los atajos globales de volumen solo están disponibles en Windows por ahora."))
+            self.request_save()
+            return
+        try:
+            if self.volume_hotkeys_enabled.get():
+                _,bindings=self.volume_hotkey_config()
+                self.volume_hotkey_service.start(bindings)
+                self.volume_hotkeys_status.set(tr("Atajos de volumen activos"))
+            else:
+                self.volume_hotkey_service.stop()
+                self.volume_hotkeys_status.set(tr("Atajos de volumen desactivados"))
+        except (OSError,RuntimeError,ValueError) as exc:
+            self.volume_hotkeys_status.set(tr(str(exc)))
+            if self.volume_hotkeys_enabled.get():
+                self.volume_hotkeys_enabled.set(False)
+                try:self.volume_hotkey_service.stop()
+                except (OSError,RuntimeError):pass
+        self.schedule_volume_hotkey_poll()
+        self.request_save()
+
+    def schedule_volume_hotkey_poll(self):
+        if self.volume_hotkeys_enabled.get():
+            if self.volume_hotkey_poll_job is None and self.root.winfo_exists():
+                self.volume_hotkey_poll_job=self.root.after(500,self.poll_volume_hotkeys)
+        elif self.volume_hotkey_poll_job is not None:
+            try:self.root.after_cancel(self.volume_hotkey_poll_job)
+            except tk.TclError:pass
+            self.volume_hotkey_poll_job=None
+
+    def poll_volume_hotkeys(self):
+        self.volume_hotkey_poll_job=None
+        if self.volume_hotkeys_enabled.get() and self.volume_hotkey_service.runtime_error:
+            error=self.volume_hotkey_service.runtime_error
+            try:self.volume_hotkey_service.stop()
+            except (OSError,RuntimeError):pass
+            self.volume_hotkeys_enabled.set(False)
+            self.volume_hotkeys_status.set(tr(error))
+            self.request_save()
+        self.schedule_volume_hotkey_poll()
+
+    def on_root_destroy(self,event):
+        if event.widget is self.root and self.volume_hotkey_poll_job is not None:
+            try:self.root.after_cancel(self.volume_hotkey_poll_job)
+            except tk.TclError:pass
+            self.volume_hotkey_poll_job=None
+
+    def load_volume_hotkey_profile(self,obj):
+        enabled,bindings=volume_hotkeys.validate_config(
+            obj.get("volume_hotkeys_enabled",False),obj.get("volume_hotkeys",volume_hotkeys.DEFAULT_BINDINGS))
+        self.volume_hotkeys_enabled.set(enabled)
+        labels={"volume_up":tr("Volumen arriba"),"volume_down":tr("Volumen abajo"),
+                "mute":tr("Silenciar o activar sonido")}
+        for action_var,shortcut_var,binding in zip(self.volume_hotkey_actions,self.volume_hotkey_shortcuts,bindings):
+            action_var.set(labels[binding["action"]])
+            shortcut_var.set(binding["shortcut"])
+        self.apply_volume_hotkeys()
 
     def macro_wasd(self):
         self.macro_sequence.set("W, A, S, D");self.macro_repeat.set(True);self.request_save()
@@ -2776,16 +2951,25 @@ class Studio:
 
     # ───────────────────────────── perfil ─────────────────────────────
     def profile(self):
+        action_labels={
+            tr("Volumen arriba"):"volume_up",
+            tr("Volumen abajo"):"volume_down",
+            tr("Silenciar o activar sonido"):"mute",
+        }
         return {"version":1,"calibrated_map":self.calibrated_map if self.calibrated_map==self.mapping else None,"map":self.mapping,"colors":self.palette,"brightness":self.brightness.get(),"audio_fps":int(self.fps.get()),
             "audio_colors":self.audio_colors.copy(),"audio_source":self.audio_source.get(),"game_style":self.game_style.get(),"game_colors":self.game_colors.copy(),"game_duration":self.game_duration.get(),"game_ambient":self.game_ambient.get(),"game_source":self.game_source.get(),"fnf_keys":self.fnf_keys.copy(),"fnf_colors":self.fnf_colors.copy(),"fnf_idle":self.fnf_idle.get(),"audio_style":self.style_name.get(),"sensitivity":self.sens.get(),"speed":self.speed.get(),
             **self.macro_profile(),
             "music_smooth":self.music_smooth.get(),"game_smooth":self.game_smooth.get(),
             "media_read":self.media_read.get(),"media_art":self.media_art.get(),"fnf_offset":self.fnf_offset.get(),
+            "volume_hotkeys_enabled":self.volume_hotkeys_enabled.get(),
+            "volume_hotkeys":[{"action":action_labels[action.get()],"shortcut":shortcut.get()}
+                              for action,shortcut in zip(self.volume_hotkey_actions,self.volume_hotkey_shortcuts)],
             "auto_cycle":self.auto_cycle.get(),"cycle_secs":self.cycle_secs.get(),"background_audio":self.keep_audio.get(),"background_game":self.keep_game.get(),"theme":self.theme_name,"theme_revision":THEME_REVISION,"language":self.language}
 
     def apply_profile(self,obj):
         obj=validate_music_profile(obj)
         self.load_macro_profile(obj)
+        self.load_volume_hotkey_profile(obj)
         self.media_read.set(obj["media_read"]);self.media_art.set(obj["media_art"]);self.fnf_offset.set(obj["fnf_offset"])
         self.fps.set(str(obj["audio_fps"]));self.last_fps=self.fps.get();self.audio_colors[:]=obj["audio_colors"];self.style_name.set(obj["audio_style"])
         self.music_smooth.set(obj["music_smooth"]);self.game_smooth.set(obj["game_smooth"])
@@ -2823,7 +3007,8 @@ class Studio:
             try:
                 obj=validate_music_profile(review.read_profile(path))
                 # Imports never grant new permissions, certify physical calibration, or enable media reads.
-                obj.update(media_read=self.media_read.get(),media_art=self.media_art.get(),calibrated_map=None)
+                obj.update(media_read=self.media_read.get(),media_art=self.media_art.get(),calibrated_map=None,
+                           volume_hotkeys_enabled=self.volume_hotkeys_enabled.get())
                 obj=validate_music_profile(obj)
                 self.apply_profile(obj);self.sync_ui();self.changed();self.set_status("Perfil cargado")
             except (OSError,ValueError,KeyError,TypeError) as e:self.set_status("Perfil inválido: "+str(e))
@@ -2906,6 +3091,11 @@ class Studio:
         if getattr(self,"closing",False):return
         if not self.macro_runner.stop():
             self.set_status(tr("Esperando que se suelten las teclas…"));return
+        try:self.volume_hotkey_service.stop()
+        except (OSError,RuntimeError) as exc:
+            messagebox.showerror(tr("Atajos de volumen"),tr(str(exc)),parent=self.root);return
+        if self.volume_hotkey_poll_job is not None:
+            self.root.after_cancel(self.volume_hotkey_poll_job);self.volume_hotkey_poll_job=None
         self.closing=True
         self.stop_key_sounds()
         active=self.mode.get()

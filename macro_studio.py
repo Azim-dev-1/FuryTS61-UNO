@@ -13,6 +13,7 @@ KEYS=tuple(string.ascii_uppercase+string.digits)+MODS+("SPACE","ENTER","ESC","TA
 VK={k:ord(k) for k in string.ascii_uppercase+string.digits}
 VK.update(CTRL=0x11, SHIFT=0x10, ALT=0x12, SPACE=0x20, ENTER=0x0D, ESC=0x1B,
           TAB=0x09,BACKSPACE=0x08,UP=0x26,DOWN=0x28,LEFT=0x25,RIGHT=0x27)
+VK.update(VOLUME_UP=0xaf,VOLUME_DOWN=0xae,VOLUME_MUTE=0xad)
 LINUX_NAMES={"CTRL":"LEFTCTRL","SHIFT":"LEFTSHIFT","ALT":"LEFTALT","ENTER":"ENTER"}
 DEFAULT={"macro_sequence":"W, A, S, D","macro_hold":500,"macro_gap":150,"macro_repeat":True}
 

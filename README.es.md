@@ -92,6 +92,10 @@ sudo setfacl -m "u:$USER:rw" /dev/uinput
 
 Estos permisos permiten a los procesos de tu usuario crear entradas virtuales mientras exista el dispositivo. No ejecutes UNO como root. Tras detener y cerrar la app, puedes retirar el permiso con `sudo setfacl -x "u:$USER" /dev/uinput`. RGB no necesita este permiso. Windows usa SendInput sin elevación; algunas aplicaciones pueden rechazar las entradas. No se intenta eludir restricciones. Cierra normalmente para liberar teclas; terminar el proceso por fuerza en Windows puede dejar una tecla simulada pulsada. La prueba básica de macros en Windows 11 funcionó; quedan pendientes pruebas exhaustivas.
 
+## Atajos de volumen del sistema
+
+En Windows, abre **Atajos de volumen**, elige una acción, pulsa **Elegir combinación…** y después una combinación con Ctrl, Alt o Shift y una tecla. Activa los atajos cuando estés listo. Funcionan mientras UNO esté abierto, incluso en otras aplicaciones. Usan la API nativa de Windows, no añaden dependencias, no graban teclas ni instalan un servicio en segundo plano. Si Windows u otra aplicación ya usa una combinación, UNO informa del conflicto. No se incluyen atajos globales para Linux porque el soporte depende del entorno de escritorio y de Wayland.
+
 ## Música en segundo plano (3.4)
 
 Activa Música → Seguir al cerrar la ventana (activado por defecto) e inicia el efecto. Al cerrar la ventana, un proceso separado conserva la iluminación y la captura de la salida de audio. Al reabrir FuryRGB se recupera el control; puede haber una breve pausa al transferir la conexión. Desactiva la opción para terminar el visualizador al cerrar.

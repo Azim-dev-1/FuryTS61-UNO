@@ -63,4 +63,6 @@ class MacroTests(unittest.TestCase):
         ev=m.keyboard_input("W")
         self.assertEqual((ev.type,ev.ki.wVk,ev.ki.dwFlags),(1,ord("W"),0))
         self.assertEqual(m.keyboard_input("LEFT",True).ki.dwFlags,3)
+        self.assertEqual(m.keyboard_input("VOLUME_UP").ki.wVk,0xaf)
+        with self.assertRaises(ValueError):m.parse_sequence("VOLUME_UP")
 if __name__=="__main__":unittest.main()
